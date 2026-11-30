@@ -111,3 +111,15 @@ def test_retriever_rejects_inconsistent_embedding_dimensions() -> None:
                 [0.0, 1.0, 0.0],
             ],
         )
+
+
+def test_retriever_returns_empty_results_when_no_documents_are_indexed() -> None:
+    provider = FakeEmbeddingProvider({"query": [1.0, 0.0]})
+
+    retriever = InMemoryRetriever(
+        embedding_provider=provider,
+        documents=[],
+        embeddings=[],
+    )
+
+    assert retriever.retrieve("query") == []

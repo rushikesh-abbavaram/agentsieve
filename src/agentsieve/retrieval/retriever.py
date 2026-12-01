@@ -42,7 +42,10 @@ class InMemoryRetriever:
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero.")
 
-        query_embedding = self.embedding_provider.embed(query)
+        query_embedding = self.embedding_provider.embed(
+            query,
+            task_type="RETRIEVAL_QUERY",
+        )
 
         scored = [
             RetrievedDocument(

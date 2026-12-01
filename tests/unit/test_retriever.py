@@ -12,7 +12,12 @@ class FakeEmbeddingProvider:
     def __init__(self, embeddings: dict[str, Sequence[float]]) -> None:
         self.embeddings = embeddings
 
-    def embed(self, text: str) -> Sequence[float]:
+    def embed(
+        self,
+        text: str,
+        task_type: str = "RETRIEVAL_DOCUMENT",
+    ) -> Sequence[float]:
+        del task_type
         return self.embeddings[text]
 
 

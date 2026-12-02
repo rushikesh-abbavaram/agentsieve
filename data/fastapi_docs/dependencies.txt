@@ -1,0 +1,37 @@
+FastAPI Dependency Injection
+
+FastAPI has a dependency injection system that allows path operation
+functions to declare the components they require. FastAPI takes care
+of providing those dependencies.
+
+Dependency injection is useful for shared logic, database connections,
+security, authentication, authorization, and other reusable components.
+
+A dependency can be declared with Depends. For example:
+
+from typing import Annotated
+from fastapi import Depends, FastAPI
+
+app = FastAPI()
+
+async def common_parameters(
+    q: str | None = None,
+    skip: int = 0,
+    limit: int = 100,
+):
+    return {"q": q, "skip": skip, "limit": limit}
+
+@app.get("/items/")
+async def read_items(
+    commons: Annotated[dict, Depends(common_parameters)],
+):
+    return commons
+
+FastAPI calls the dependency function when a request arrives and
+injects its result into the path operation function.
+
+Dependencies can also depend on other dependencies, allowing FastAPI
+to build and resolve a dependency tree.
+
+Source:
+https://fastapi.tiangolo.com/tutorial/dependencies/

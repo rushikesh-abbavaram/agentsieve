@@ -1,0 +1,30 @@
+FastAPI Path Parameters
+
+Path parameters are variables declared in a URL path.
+
+For example:
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/items/{item_id}")
+async def read_item(item_id: int):
+    return {"item_id": item_id}
+
+The value in the URL is passed to the path operation function as the
+corresponding function argument.
+
+Path parameters can use standard Python type annotations. FastAPI uses
+these annotations for data parsing and validation.
+
+For example, declaring item_id as an int means FastAPI will parse and
+validate the path parameter as an integer.
+
+Path operations are evaluated in order. A fixed path such as
+/users/me should be declared before a parameterized path such as
+/users/{user_id}, otherwise the parameterized path could match the
+fixed path.
+
+Source:
+https://fastapi.tiangolo.com/tutorial/path-params/

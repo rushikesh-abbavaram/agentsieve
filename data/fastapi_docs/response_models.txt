@@ -1,0 +1,40 @@
+FastAPI Response Models
+
+FastAPI allows an API response type to be declared using a return type
+annotation or the response_model parameter.
+
+For example:
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+class Item(BaseModel):
+    name: str
+    description: str | None = None
+    price: float
+
+app = FastAPI()
+
+@app.get("/items/")
+async def read_items() -> list[Item]:
+    return [
+        Item(name="Portal Gun", price=42.0),
+        Item(name="Plumbus", price=32.0),
+    ]
+
+FastAPI uses the response type to validate returned data, generate
+JSON Schema for the OpenAPI documentation, serialize the response,
+and filter the output to the declared response shape.
+
+The response_model parameter can also be used on a path operation
+decorator:
+
+@app.get("/items/", response_model=list[Item])
+async def read_items():
+    return [...]
+
+If both a return type and response_model are declared,
+response_model takes priority for FastAPI's response processing.
+
+Source:
+https://fastapi.tiangolo.com/tutorial/response-model/

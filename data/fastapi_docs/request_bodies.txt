@@ -1,0 +1,37 @@
+FastAPI Request Bodies
+
+A request body is data sent by the client to an API.
+
+FastAPI uses Pydantic models to declare and validate request bodies.
+
+For example:
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+class Item(BaseModel):
+    name: str
+    description: str | None = None
+    price: float
+    tax: float | None = None
+
+app = FastAPI()
+
+@app.post("/items/")
+async def create_item(item: Item):
+    return item
+
+When a Pydantic model is declared as a function parameter, FastAPI
+recognizes it as a request body.
+
+FastAPI reads the request body as JSON, converts values when needed,
+validates the data, and provides the resulting model to the path
+operation function.
+
+The Pydantic model also generates JSON Schema that is included in
+the OpenAPI schema and displayed in the automatic API documentation.
+
+Request bodies are commonly used with POST, PUT, DELETE, and PATCH.
+
+Source:
+https://fastapi.tiangolo.com/tutorial/body/

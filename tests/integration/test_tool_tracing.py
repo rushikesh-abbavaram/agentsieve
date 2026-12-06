@@ -1,20 +1,20 @@
-"""Integration tests for OpenTelemetry tracing of LangGraph tool execution."""
+"""Integration tests for OpenTelemetry tracing of agent tool execution."""
 
 from langchain_core.messages import AIMessage, HumanMessage
-from langchain_core.runnables import RunnableLambda
 
 from agentsieve.telemetry.in_memory_collector import InMemoryTraceCollector
 from agentsieve.workflows.agent_graph import build_agent_graph
 
 
 def test_tool_execution_creates_tool_trace_record(
+    tool_capable_fake_model,
     monkeypatch,
     trace_collector: InMemoryTraceCollector,
 ) -> None:
     """Tool execution should produce a normalized tool trace record."""
     collector = trace_collector
 
-    responses = iter(
+    fake_model = tool_capable_fake_model(
         [
             AIMessage(
                 content="",
@@ -23,14 +23,13 @@ def test_tool_execution_creates_tool_trace_record(
                         "name": "calculator",
                         "args": {"expression": "2 + 3"},
                         "id": "call_1",
+                        "type": "tool_call",
                     }
                 ],
             ),
             AIMessage(content="The result is 5."),
         ]
     )
-
-    fake_model = RunnableLambda(lambda _: next(responses))
 
     monkeypatch.setattr(
         "agentsieve.workflows.agent_graph.get_model",

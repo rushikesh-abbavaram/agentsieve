@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 
+from langchain.agents.middleware import wrap_tool_call
 from langchain_core.messages import ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
@@ -28,3 +29,6 @@ def trace_tool_call(
             span.set_attribute("tool.status", "error")
             span.record_exception(exc)
             raise
+
+
+tool_tracing_middleware = wrap_tool_call(trace_tool_call)

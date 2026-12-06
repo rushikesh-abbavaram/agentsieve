@@ -1,20 +1,20 @@
 """Integration tests for OpenTelemetry tracing of the AgentSieve agent runtime."""
 
 from langchain_core.messages import AIMessage, HumanMessage
-from langchain_core.runnables import RunnableLambda
 
 from agentsieve.telemetry.in_memory_collector import InMemoryTraceCollector
 from agentsieve.workflows.agent_graph import build_agent_graph
 
 
 def test_agent_execution_creates_trace_record(
+    tool_capable_fake_model,
     monkeypatch,
     trace_collector: InMemoryTraceCollector,
 ) -> None:
     """Agent execution should produce a normalized trace record."""
     collector = trace_collector
 
-    fake_model = RunnableLambda(lambda _: AIMessage(content="Hello from the test agent."))
+    fake_model = tool_capable_fake_model([AIMessage(content="Hello from the test agent.")])
 
     monkeypatch.setattr(
         "agentsieve.workflows.agent_graph.get_model",

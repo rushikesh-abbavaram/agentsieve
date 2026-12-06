@@ -1,16 +1,18 @@
 """LangGraph workflow definitions for the AgentSieve agent runtime."""
 
+from functools import partial
 from typing import Annotated, TypedDict
 
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain.agents import create_agent
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import BaseMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from langgraph.prebuilt import ToolNode, tools_condition
 from opentelemetry import trace
 
 from agentsieve.agents.tools import calculator
-from agentsieve.telemetry.tool_tracer import trace_tool_call
+from agentsieve.telemetry.tool_tracer import tool_tracing_middleware
 
 _TOOLS = (calculator,)
 tracer = trace.get_tracer("agentsieve.agent")
@@ -22,48 +24,49 @@ class AgentState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
 
 
-def get_model():
-    """Create the configured chat model with AgentSieve tools bound."""
+def get_model() -> BaseChatModel:
+    """Create the configured, unbound chat model."""
+
     return ChatGoogleGenerativeAI(
         model="gemini-3.6-flash",
-    ).bind_tools(_TOOLS)
+    )
 
 
-def agent_node(state: AgentState) -> dict[str, list[AIMessage]]:
-    """Invoke the configured chat model using the current conversation state."""
+def build_general_agent(model: BaseChatModel | None = None):
+    """Build the LangChain agent responsible for general tool execution."""
+
+    return create_agent(
+        model=model if model is not None else get_model(),
+        tools=list(_TOOLS),
+        middleware=[tool_tracing_middleware],
+    )
+
+
+def agent_node(state: AgentState, general_agent) -> dict[str, list[BaseMessage]]:
+    """Invoke the general-purpose agent using the current conversation state."""
+
     with tracer.start_as_current_span("agent") as span:
         span.set_attribute("agent.node", "agent")
         span.set_attribute("agent.message_count", len(state["messages"]))
 
-        response = get_model().invoke(state["messages"])
+        result = general_agent.invoke({"messages": state["messages"]})
 
-        return {"messages": [response]}
+        new_messages = result["messages"][len(state["messages"]) :]
+
+        return {"messages": new_messages}
 
 
 def build_agent_graph():
-    """Build and compile the AgentSieve tool-using agent workflow."""
+    """Build and compile the AgentSieve general-purpose agent workflow."""
+
+    general_agent = build_general_agent()
+
     graph = StateGraph(AgentState)
-
-    graph.add_node("agent", agent_node)
     graph.add_node(
-        "tools",
-        ToolNode(
-            _TOOLS,
-            wrap_tool_call=trace_tool_call,
-        ),
-    )
-
-    graph.add_edge(START, "agent")
-
-    graph.add_conditional_edges(
         "agent",
-        tools_condition,
-        {
-            "tools": "tools",
-            END: END,
-        },
+        partial(agent_node, general_agent=general_agent),
     )
-
-    graph.add_edge("tools", "agent")
+    graph.add_edge(START, "agent")
+    graph.add_edge("agent", END)
 
     return graph.compile()
